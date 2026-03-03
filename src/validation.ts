@@ -2,67 +2,62 @@ import { Elysia, t } from "elysia";
 import { openapi } from "@elysiajs/openapi";
 
 const app = new Elysia()
-    .use(openapi()) // Plugin dokumentasi & tester [cite: 58]
+    .use(openapi())
 
-    // PRAKTIKUM 1 - Validasi Request Body [cite: 59]
-    .post("/request", ({ body }) => {
+    // PRAKTIKUM 5 - afterHandle (Global Wrap Response)
+    // Hook ini akan membungkus semua response dari endpoint di bawahnya
+    .onAfterHandle(({ response }) => {
         return {
-            message: "Success",
-            data: body
+            success: true,
+            message: "data tersedia",
+            data: response
         };
+    })
+
+    // PRAKTIKUM 1 - Validasi Request Body
+    .post("/request", ({ body }) => {
+        return body; // Akan dibungkus oleh afterHandle
     }, {
         body: t.Object({
-            name: t.String({ minLength: 3 }), // Minimal 3 karakter [cite: 68]
-            email: t.String({ format: "email" }), // Format email valid [cite: 69]
-            age: t.Number({ minimum: 18 }) // Minimal angka 18 [cite: 70]
+            name: t.String({ minLength: 3 }),
+            email: t.String({ format: "email" }),
+            age: t.Number({ minimum: 18 })
         })
     })
 
-    // PRAKTIKUM 2 - Validasi Params & Query [cite: 150]
+    // PRAKTIKUM 2 - Validasi Params & Query
     .get("/products/:id", ({ params, query }) => {
-        return {
-            message: "Data produk berhasil diambil",
-            id: params.id,
-            sort: query.sort
-        };
+        return { id: params.id, sort: query.sort };
     }, {
-        params: t.Object({
-            id: t.Numeric() // ID harus berupa angka [cite: 155]
-        }),
-        query: t.Object({
-            sort: t.Union([t.Literal("asc"), t.Literal("desc")]) // Pilihan: asc atau desc [cite: 156]
-        })
+        params: t.Object({ id: t.Numeric() }),
+        query: t.Object({ sort: t.Union([t.Literal("asc"), t.Literal("desc")]) })
     })
 
-    // PRAKTIKUM 3 - Validasi Response [cite: 178]
+    // PRAKTIKUM 3 - Validasi Response
     .get("/stats", () => {
-        return {
-            total: 100,
-            active: 80
-        };
+        return { total: 100, active: 80 };
     }, {
         response: t.Object({
-            total: t.Number(), // Response harus mengandung angka total [cite: 184]
-            active: t.Number() // Response harus mengandung angka active [cite: 185]
+            total: t.Number(),
+            active: t.Number()
         })
     })
 
-    // PRAKTIKUM 4 - beforeHandle (Auth Guard) [cite: 267]
+    // PRAKTIKUM 4 - beforeHandle (Auth Guard)
     .get("/admin", () => {
-        return {
-            stats: 99 // Handler dijalankan jika lolos beforeHandle [cite: 269]
-        };
+        return { stats: 99 };
     }, {
         beforeHandle({ headers, set }) {
-            // Syarat: Header Authorization harus "Bearer 123" [cite: 268]
             if (headers.authorization !== "Bearer 123") {
-                set.status = 401; // Status Unauthorized [cite: 268]
-                return {
-                    success: false,
-                    message: "Unauthorized"
-                };
+                set.status = 401;
+                return { success: false, message: "Unauthorized" };
             }
         }
+    })
+
+    // PRAKTIKUM 5 - Endpoint Target (GET /product)
+    .get("/product", () => {
+        return { id: 1, name: "Laptop" }; // Data awal sesuai modul
     })
 
     .listen(3000);
